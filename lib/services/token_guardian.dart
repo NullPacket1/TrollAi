@@ -1,0 +1,96 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/chat_message.dart';
+
+/// Shrinks request history locally. Stored chats are never modified.
+class TokenGuardian {
+  SharedPreferences? _prefs;
+  bool enabled = true;
+  bool aggressive = false;
+  bool qualityLock = true;
+  int requests = 0;
+  int savedChars = 0;
+
+  /// Rough estimate (4 characters per token), not provider-reported.
+  int get estimatedTokensSaved => savedChars ~/ 4;
+
+  void attach(SharedPreferences prefs) {
+    _prefs = prefs;
+    enabled = prefs.getBool('guardian.enabled') ?? true;
+    aggressive = prefs.getBool('guardian.aggressive') ?? false;
+    qualityLock = prefs.getBool('guardian.qualityLock') ?? true;
+    requests = prefs.getInt('guardian.requests') ?? 0;
+    savedChars = prefs.getInt('guardian.savedChars') ?? 0;
+  }
+
+  Future<void> save() async {
+    await _prefs?.setBool('guardian.enabled', enabled);
+    await _prefs?.setBool('guardian.aggressive', aggressive);
+    await _prefs?.setBool('guardian.qualityLock', qualityLock);
+    await _prefs?.setInt('guardian.requests', requests);
+    await _prefs?.setInt('guardian.savedChars', savedChars);
+  }
+
+  static final _backReference = RegExp(
+      r'\b(above|earlier|previous|before|again|you said)\b|قبل|بالا|دوباره',
+      caseSensitive: false);
+
+  List<ChatMessage> optimize(List<ChatMessage> messages) {
+    if (!enabled) return messages;
+    var saved = 0;
+    // Shorten old replies only when nothing suggests they are still needed.
+    final trim = aggressive &&
+        messages.isNotEmpty &&
+        !(qualityLock &&
+            (_backReference.hasMatch(messages.last.content) ||
+                messages.any((m) => m.content.contains('```'))));
+    final seen = <String>{};
+    final result = <ChatMessage>[];
+    // Newest first, so the latest copy of a repeated file stays complete.
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final message = messages[i];
+      var content = message.content;
+      var changed = false;
+      final attachments = <ChatAttachment>[];
+      for (final item in message.attachments.reversed) {
+        final text = item.extractedText;
+        if (text != null && text.length > 400 && !seen.add(text)) {
+          const note = '[Same content as a later attachment in this chat.]';
+          saved += text.length - note.length;
+          changed = true;
+          attachments.add(ChatAttachment(
+              id: item.id,
+              name: item.name,
+              mimeType: item.mimeType,
+              extractedText: note));
+        } else {
+          attachments.add(item);
+        }
+      }
+      if (trim &&
+          message.role == MessageRole.assistant &&
+          i < messages.length - 8 &&
+          content.length > 2000 &&
+          !content.contains('```')) {
+        final shorter = '${content.substring(0, 900)}\n'
+            '[Middle of this earlier reply omitted.]\n'
+            '${content.substring(content.length - 500)}';
+        saved += content.length - shorter.length;
+        content = shorter;
+        changed = true;
+      }
+      result.add(changed
+          ? ChatMessage(
+              id: message.id,
+              role: message.role,
+              content: content,
+              attachments: attachments.reversed.toList(),
+              createdAt: message.createdAt)
+          : message);
+    }
+    requests++;
+    savedChars += saved;
+    save();
+    return result.reversed.toList();
+  }
+}

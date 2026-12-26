@@ -1,0 +1,1 @@
+Launcher artwork: exact PNG image supplied by the user in this conversation. The original 1536x1536 image is stored at assets/branding/trolai-icon.png; Android density resources are resized copies of that exact artwork without redesign.
