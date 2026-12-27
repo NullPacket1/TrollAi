@@ -25,10 +25,6 @@ class AppTheme {
       visualDensity: VisualDensity.compact,
       textTheme: GoogleFonts.interTextTheme(ThemeData(brightness: brightness).textTheme)
           .apply(fontFamilyFallback: persianFallback),
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
-      }),
       dialogTheme: DialogThemeData(
         backgroundColor: panel.withValues(alpha: .94),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
