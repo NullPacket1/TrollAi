@@ -6,7 +6,7 @@ A modern AI chat workspace for Android, Windows and Linux.
 
 <br/><img src="https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84?style=flat-square&logo=android&logoColor=white"/>
 <img src="https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6?style=flat-square&logo=windows&logoColor=white"/>
-<img src="https://img.shields.io/badge/LINUX-SUPPORTED-FCC624?style=flat-square&logo=linux&logoColor=black"/>
+<img src="https://img.shields.io/badge/LINUX-SUPPORTED-FCC624?style=flat-square"/>
 <img src="https://img.shields.io/badge/FLUTTER-48BDFE?style=flat-square&logo=flutter&logoColor=white"/>
 <img src="https://img.shields.io/badge/LICENSE-MIT-A78BFA?style=flat-square"/></div>---
 
@@ -28,9 +28,10 @@ Connect your providers, use your own API keys, choose your models, and customize
 
 ⬡ Platforms
 
-- Android — Mobile experience.
-- Windows — Desktop experience.
-- Linux — Desktop experience.
+Platform| Experience
+Android| Mobile
+Windows| Desktop
+Linux| Desktop
 
 ↓ Installation
 
@@ -53,11 +54,24 @@ Linux
 2. Extract or install the package.
 3. Launch TroLAí.
 
+⚙ Configuration
+
+Customize your AI experience with supported settings:
+
+- Temperature
+- Maximum output tokens
+- Voice input
+- Read aloud
+- Local tool calling
+
+Available options depend on the selected provider and model.
+
 🔐 Security
 
 - Keep your API keys private.
 - Never publish credentials in your repository.
-- Check your provider's pricing and privacy policies.
+- Review your provider's privacy and pricing policies.
+- Keep your application and dependencies updated.
 
 API usage may involve additional costs depending on your provider.
 
@@ -71,7 +85,9 @@ See "LICENSE" (LICENSE) for details.
 
 <div align="center">◈ TroLAí
 
-Less limits. More possibilities.
+LESS LIMITS. MORE POSSIBILITIES.
+
+Built with Flutter.
 
 "GitHub Repository" (https://github.com/NullPacket1/TrollAi)
 
