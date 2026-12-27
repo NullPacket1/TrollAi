@@ -2,10 +2,11 @@
 
 YOUR AI. YOUR RULES.
 
-A modern AI chat workspace for Android and Windows.
+A modern AI chat workspace for Android, Windows and Linux.
 
 <br/><img src="https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84?style=flat-square&logo=android&logoColor=white"/>
 <img src="https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6?style=flat-square&logo=windows&logoColor=white"/>
+<img src="https://img.shields.io/badge/LINUX-SUPPORTED-FCC624?style=flat-square&logo=linux&logoColor=black"/>
 <img src="https://img.shields.io/badge/FLUTTER-48BDFE?style=flat-square&logo=flutter&logoColor=white"/>
 <img src="https://img.shields.io/badge/LICENSE-MIT-A78BFA?style=flat-square"/></div>---
 
@@ -29,12 +30,13 @@ Connect your providers, use your own API keys, choose your models, and customize
 
 - Android — Mobile experience.
 - Windows — Desktop experience.
+- Linux — Desktop experience.
 
 ↓ Installation
 
 Android
 
-1. Download the Android APK.
+1. Download the APK.
 2. Open the downloaded file.
 3. Allow installation if prompted.
 4. Launch TroLAí.
@@ -44,6 +46,12 @@ Windows
 1. Download the Windows build.
 2. Extract it if necessary.
 3. Run the application.
+
+Linux
+
+1. Download the Linux build.
+2. Extract or install the package.
+3. Launch TroLAí.
 
 🔐 Security
 
