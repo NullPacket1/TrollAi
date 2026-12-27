@@ -2,63 +2,62 @@
 
 YOUR AI. YOUR RULES.
 
-A modern AI chat workspace for Android, Windows and Linux.
+A unified AI chat experience across your devices.
 
-<br/><img src="https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/LINUX-SUPPORTED-FCC624?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/LICENSE-MIT-A78BFA?style=for-the-badge"/></div>About
+"Android" (https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84)
+"Windows" (https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6)
+"Linux" (https://img.shields.io/badge/LINUX-SUPPORTED-FCC624)
+"License" (https://img.shields.io/badge/LICENSE-MIT-A78BFA)
 
-TroLAí is a multi-provider AI chat application built to bring your AI experience into one place.
+</div>---
 
-Connect providers, use your own API keys, select models and customize your conversations.
+About
+
+TroLAí is a multi-provider AI chat application built to give you more control over your AI experience.
+
+Connect your providers, use your own API keys, select your models and customize your conversations.
 
 Features
 
-- Multi-provider AI — Connect compatible AI providers.
-- BYOK — Use your own API keys.
-- Model selection — Choose supported models.
-- Custom settings — Adjust temperature and output limits.
-- Voice input — Talk to your AI.
-- Read aloud — Listen to AI responses.
-- Local tools — Use supported tool calling.
+Feature| Description
+Multi-provider AI| Connect compatible AI providers
+BYOK| Use your own API keys
+Model selection| Choose supported AI models
+Generation settings| Customize temperature and output limits
+Voice input| Interact using your voice
+Read aloud| Listen to AI responses
+Local tools| Use supported local tool calling
 
-Platforms
+Supported Platforms
 
-Android
-
-Mobile AI experience.
-
-Windows
-
-Desktop AI experience.
-
-Linux
-
-Desktop AI experience.
+- Android
+- Windows
+- Linux
 
 Installation
 
 Android
 
-1. Download the APK.
+1. Download the Android APK.
 2. Open the downloaded file.
-3. Allow installation if prompted.
+3. Allow installation when prompted.
 4. Launch TroLAí.
 
 Windows
 
-1. Download the Windows build.
-2. Extract the package if necessary.
-3. Run the application.
+1. Download the Windows release package.
+2. Extract the archive if necessary.
+3. Launch the application.
 
 Linux
 
-1. Download the Linux build.
+1. Download the Linux release package.
 2. Extract or install the package.
-3. Launch TroLAí.
+3. Launch the application.
 
 Configuration
+
+Customize your AI experience with available settings:
 
 - Temperature
 - Maximum output tokens
@@ -66,26 +65,31 @@ Configuration
 - Read aloud
 - Local tool calling
 
-Available settings depend on your selected provider and model.
+Available features depend on your selected provider and model.
 
 Security
 
-- Keep API keys private.
-- Never commit credentials to public repositories.
+- Keep your API keys private.
+- Never commit private credentials to GitHub.
 - Review your provider's privacy and pricing policies.
+- Keep your application and dependencies updated.
 
-API usage may involve additional costs.
+API usage may involve additional costs depending on your provider.
 
 License
 
 TroLAí is released under the MIT License.
 
-See the "LICENSE" file for details.
+See "LICENSE" (LICENSE) for details.
 
-<div align="center">---
+---
 
-TroLAí
+<div align="center">TroLAí
 
 LESS LIMITS. MORE POSSIBILITIES.
+
+Built with Flutter.
+
+"GitHub Repository" (https://github.com/NullPacket1/TrollAi)
 
 </div>
