@@ -4,13 +4,11 @@ YOUR AI. YOUR RULES.
 
 A unified AI chat experience across your devices.
 
-<p>
-  <img src="https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84?style=for-the-badge" alt="Android Supported"/>
-  <img src="https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6?style=for-the-badge" alt="Windows Supported"/>
-  <img src="https://img.shields.io/badge/LINUX-SUPPORTED-FCC624?style=for-the-badge" alt="Linux Supported"/>
-</p><p>
-  <img src="https://img.shields.io/badge/LICENSE-MIT-A78BFA?style=flat-square" alt="MIT License"/>
-</p></div>---
+ANDROID · WINDOWS · LINUX
+
+Open source · MIT License
+
+</div>---
 
 About
 
@@ -28,9 +26,9 @@ Features
 - Read aloud — Listen to AI responses.
 - Local tools — Use supported tool calling.
 
-Platforms
+Supported Platforms
 
-Platform| Availability
+Platform| Status
 Android| Supported
 Windows| Supported
 Linux| Supported
@@ -81,13 +79,9 @@ TroLAí is released under the MIT License.
 
 See "LICENSE" (LICENSE) for details.
 
----
-
 <div align="center">TroLAí
 
 LESS LIMITS. MORE POSSIBILITIES.
-
-Built with Flutter.
 
 "GitHub Repository" (https://github.com/NullPacket1/TrollAi)
 
