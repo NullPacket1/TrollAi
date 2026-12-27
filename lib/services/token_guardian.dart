@@ -8,6 +8,9 @@ class TokenGuardian {
   bool enabled = true;
   bool aggressive = false;
   bool qualityLock = true;
+  bool shortReplies = false;
+  bool promptCache = true;
+  int cachedTokens = 0;
   int requests = 0;
   int savedChars = 0;
 
@@ -19,6 +22,9 @@ class TokenGuardian {
     enabled = prefs.getBool('guardian.enabled') ?? true;
     aggressive = prefs.getBool('guardian.aggressive') ?? false;
     qualityLock = prefs.getBool('guardian.qualityLock') ?? true;
+    shortReplies = prefs.getBool('guardian.shortReplies') ?? false;
+    promptCache = prefs.getBool('guardian.promptCache') ?? true;
+    cachedTokens = prefs.getInt('guardian.cachedTokens') ?? 0;
     requests = prefs.getInt('guardian.requests') ?? 0;
     savedChars = prefs.getInt('guardian.savedChars') ?? 0;
   }
@@ -27,9 +33,16 @@ class TokenGuardian {
     await _prefs?.setBool('guardian.enabled', enabled);
     await _prefs?.setBool('guardian.aggressive', aggressive);
     await _prefs?.setBool('guardian.qualityLock', qualityLock);
+    await _prefs?.setBool('guardian.shortReplies', shortReplies);
+    await _prefs?.setBool('guardian.promptCache', promptCache);
+    await _prefs?.setInt('guardian.cachedTokens', cachedTokens);
     await _prefs?.setInt('guardian.requests', requests);
     await _prefs?.setInt('guardian.savedChars', savedChars);
   }
+
+  String systemPrompt(String base) => enabled && shortReplies
+      ? '$base\n\nAnswer concisely without repetition, unless the user asks for detail. Never shorten or omit required code.'.trim()
+      : base;
 
   static final _backReference = RegExp(
       r'\b(above|earlier|previous|before|again|you said)\b|قبل|بالا|دوباره',
@@ -46,16 +59,16 @@ class TokenGuardian {
                 messages.any((m) => m.content.contains('```'))));
     final seen = <String>{};
     final result = <ChatMessage>[];
-    // Newest first, so the latest copy of a repeated file stays complete.
-    for (var i = messages.length - 1; i >= 0; i--) {
+    // Oldest first, so earlier messages stay identical and remain cacheable.
+    for (var i = 0; i < messages.length; i++) {
       final message = messages[i];
       var content = message.content;
       var changed = false;
       final attachments = <ChatAttachment>[];
-      for (final item in message.attachments.reversed) {
+      for (final item in message.attachments) {
         final text = item.extractedText;
         if (text != null && text.length > 400 && !seen.add(text)) {
-          const note = '[Same content as a later attachment in this chat.]';
+          const note = '[Same content as an earlier attachment in this chat.]';
           saved += text.length - note.length;
           changed = true;
           attachments.add(ChatAttachment(
@@ -84,13 +97,13 @@ class TokenGuardian {
               id: message.id,
               role: message.role,
               content: content,
-              attachments: attachments.reversed.toList(),
+              attachments: attachments,
               createdAt: message.createdAt)
           : message);
     }
     requests++;
     savedChars += saved;
     save();
-    return result.reversed.toList();
+    return result;
   }
 }

@@ -15,7 +15,7 @@ class ProvidersScreen extends StatelessWidget {
     return CustomScrollView(slivers: [
       const SliverToBoxAdapter(child: Padding(
         padding: EdgeInsets.fromLTRB(20, 22, 20, 6),
-        child: Text('Providers', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -.8)),
+        child: Text('Providers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
       )),
       const SliverToBoxAdapter(child: Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 18),

@@ -19,6 +19,7 @@ class AppTheme {
     const primary = accent;
     return ThemeData(
       brightness: brightness,
+      visualDensity: VisualDensity.compact,
       scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primary,

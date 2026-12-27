@@ -100,7 +100,7 @@ class _ModelsScreenState extends State<ModelsScreen> {
         (!_favoritesOnly || state.isFavoriteModel(connection?.id ?? '', model.id)) &&
         (model.id.toLowerCase().contains(query) || model.title.toLowerCase().contains(query))).toList();
     return Column(children: [
-      const Padding(padding: EdgeInsets.fromLTRB(20, 22, 20, 5), child: Align(alignment: Alignment.centerLeft, child: Text('Models', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -.8)))),
+      const Padding(padding: EdgeInsets.fromLTRB(20, 22, 20, 5), child: Align(alignment: Alignment.centerLeft, child: Text('Models', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)))),
       const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 15), child: Align(alignment: Alignment.centerLeft, child: Text('Discover, select and price the models available to your API keys.', style: TextStyle(color: AppTheme.muted, fontSize: 12)))),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

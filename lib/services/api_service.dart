@@ -168,8 +168,9 @@ class ApiService {
     final isAnthropic = config.kind == ProviderKind.anthropic;
     final endpoint = _uri(config.baseUrl, isAnthropic ? '/messages' : '/chat/completions');
     final headers = _headers(config.kind, apiKey, jsonBody: true, streaming: true);
+    final system = guardian.systemPrompt(systemPrompt);
     final apiMessages = <Map<String, dynamic>>[
-      if (!isAnthropic && systemPrompt.trim().isNotEmpty) {'role': 'system', 'content': systemPrompt},
+      if (!isAnthropic && system.trim().isNotEmpty) {'role': 'system', 'content': system},
       ...guardian.optimize(messages).map((message) => _messageForApi(message, isAnthropic: isAnthropic)),
     ];
 
@@ -183,7 +184,9 @@ class ApiService {
         'temperature': temperature.clamp(0.0, isAnthropic ? 1.0 : 2.0),
         'stream': true,
         if (!isAnthropic) 'stream_options': {'include_usage': true},
-        if (isAnthropic && systemPrompt.trim().isNotEmpty) 'system': systemPrompt,
+        if (isAnthropic && system.trim().isNotEmpty) 'system': system,
+        if (isAnthropic && guardian.enabled && guardian.promptCache && messages.length >= 3)
+          'cache_control': {'type': 'ephemeral'},
         'messages': apiMessages,
         if (toolsEnabled) 'tools': isAnthropic ? _anthropicTools : _openAiTools,
         if (toolsEnabled) 'tool_choice': isAnthropic ? {'type': 'auto'} : 'auto',
@@ -209,6 +212,9 @@ class ApiService {
           changed = true;
         } else if (body.containsKey('stream_options') && lowerError.contains('stream_options')) {
           body.remove('stream_options');
+          changed = true;
+        } else if (body.containsKey('cache_control') && lowerError.contains('cache_control')) {
+          body.remove('cache_control');
           changed = true;
         } else if (body.containsKey('tool_choice') && lowerError.contains('tool_choice')) {
           body.remove('tool_choice');
@@ -260,7 +266,7 @@ class ApiService {
         if (event is! Map) continue;
 
         final usage = event['usage'];
-        if (usage is Map) {
+        if (!isAnthropic && usage is Map) {
           final inputValue = usage['prompt_tokens'] ?? usage['input_tokens'];
           final outputValue = usage['completion_tokens'] ?? usage['output_tokens'];
           onUsage?.call(inputValue is num ? inputValue.toInt() : null, outputValue is num ? outputValue.toInt() : null);
@@ -275,7 +281,14 @@ class ApiService {
             final messageUsage = (event['message'] as Map?)?['usage'];
             if (messageUsage is Map) {
               final input = messageUsage['input_tokens'];
-              onUsage?.call(input is num ? input.toInt() : null, null);
+              final read = messageUsage['cache_read_input_tokens'];
+              final written = messageUsage['cache_creation_input_tokens'];
+              if (read is num && read > 0) {
+                guardian.cachedTokens += read.toInt();
+                guardian.save();
+              }
+              // input_tokens excludes cached tokens, so add them back.
+              onUsage?.call(input is num ? input.toInt() + (read is num ? read.toInt() : 0) + (written is num ? written.toInt() : 0) : null, null);
             }
           }
           if (event['type'] == 'message_delta') {

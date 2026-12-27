@@ -1,0 +1,46 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Read-only access to one GitHub repository. The token only goes to GitHub.
+class GitHubService {
+  GitHubService(this.repo, this.token, {http.Client? client})
+      : _client = client ?? http.Client();
+
+  final String repo;
+  final String token;
+  final http.Client _client;
+
+  Future<List<int>> _get(List<String> path, String accept, [Map<String, String>? query]) async {
+    if (!RegExp(r'^[\w.-]+/[\w.-]+$').hasMatch(repo)) {
+      throw const FormatException('Enter the repository as owner/name.');
+    }
+    final response = await _client.get(
+      Uri(scheme: 'https', host: 'api.github.com', pathSegments: ['repos', ...repo.split('/'), ...path], queryParameters: query),
+      headers: {
+        'Accept': accept,
+        'User-Agent': 'TroLAi',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) {
+      throw FormatException('GitHub returned ${response.statusCode}. Check the repository name, token access and rate limit.');
+    }
+    return response.bodyBytes;
+  }
+
+  Future<List<String>> listFiles() async {
+    final data = jsonDecode(utf8.decode(await _get(['git', 'trees', 'HEAD'], 'application/vnd.github+json', {'recursive': '1'})));
+    return [
+      for (final item in data['tree'] as List)
+        if (item['type'] == 'blob') item['path'] as String,
+    ];
+  }
+
+  Future<String> readFile(String path) async {
+    final bytes = await _get(['contents', ...path.split('/')], 'application/vnd.github.raw+json');
+    if (bytes.length > 200 * 1024) throw const FormatException('File is larger than 200 KB.');
+    if (bytes.contains(0)) throw const FormatException('That is not a text file.');
+    return utf8.decode(bytes);
+  }
+}

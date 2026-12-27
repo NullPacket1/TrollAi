@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/chat_message.dart';
 
@@ -8,7 +10,9 @@ class ChatDatabase {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    final root = await getDatabasesPath();
+    final root = Platform.isWindows
+        ? (await getApplicationSupportDirectory()).path
+        : await getDatabasesPath();
     _database = await openDatabase(
       p.join(root, 'trolai_chats.db'),
       version: 1,

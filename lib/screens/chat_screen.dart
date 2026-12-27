@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -13,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/app_theme.dart';
+import 'github_sheet.dart';
 import '../models/ai_provider.dart';
 import '../models/chat_message.dart';
 import '../services/workflow_prompts.dart';
@@ -150,9 +152,15 @@ class _ChatScreenState extends State<ChatScreen> {
         },
         client: client,
       );
+      // Redrawing Markdown for every token is slow, so batch screen updates.
+      final sinceDraw = Stopwatch()..start();
+      var drawn = false;
       await for (final part in stream) {
         if (_stopped) break;
         response += part;
+        if (drawn && sinceDraw.elapsedMilliseconds < 80) continue;
+        drawn = true;
+        sinceDraw.reset();
         state.updateAssistantMessage(thread, assistant.id, response, persist: false);
         _scrollToBottom();
       }
@@ -601,11 +609,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final messages = activeThread?.messages ?? const <ChatMessage>[];
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
         child: Row(children: [
-          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/branding/trolai-icon.png', width: 34, height: 34, fit: BoxFit.cover)),
-          const SizedBox(width: 10),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('TroLAí', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.5)), Text('Your models. Your AI.', style: TextStyle(fontSize: 10, color: AppTheme.muted))])),
+          IconButton(tooltip: 'Menu', onPressed: () => Scaffold.of(context).openDrawer(), icon: const Icon(Icons.menu_rounded)),
+          const SizedBox(width: 4),
+          const Expanded(child: Text('TroLAí', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
           IconButton(tooltip: 'Compare models', onPressed: _sending ? null : _compareWithAnother, icon: const Icon(Icons.compare_arrows_rounded)),
           IconButton(tooltip: 'History', onPressed: _showHistory, icon: const Icon(Icons.history_rounded)),
           IconButton(tooltip: 'New chat', onPressed: _sending ? null : _newChat, icon: const Icon(Icons.add_rounded)),
@@ -1118,7 +1126,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _welcome(AppState state) => Center(child: SingleChildScrollView(padding: const EdgeInsets.all(28), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/branding/trolai-icon.png', width: 64, height: 64, fit: BoxFit.cover)),
         const SizedBox(height: 22),
-        Text(DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 18 ? 'Good afternoon' : 'Good evening', textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w300, letterSpacing: -.5)),
+        Text(DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 18 ? 'Good afternoon' : 'Good evening', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, letterSpacing: -.5)),
         const SizedBox(height: 9),
         const Text('What can I help you with?', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.5)),
         const SizedBox(height: 25),
@@ -1148,13 +1156,13 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(height: 7),
           ],
           if (isUser && message.content.isNotEmpty)
-            SelectableText(message.content, style: const TextStyle(fontSize: 15.5, height: 1.5)),
+            SelectableText(message.content, style: const TextStyle(fontSize: 14, height: 1.5)),
           if (!isUser)
             MarkdownBody(
               data: message.content.isEmpty ? '…' : message.content,
               selectable: true,
               styleSheet: MarkdownStyleSheet(
-                p: const TextStyle(fontSize: 15.5, height: 1.65),
+                p: const TextStyle(fontSize: 14, height: 1.65),
                 blockSpacing: 12,
                 code: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: AppTheme.accent),
                 codeblockDecoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(12)),
@@ -1219,7 +1227,15 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Row(children: [
               IconButton(tooltip: 'Attach image, document, audio or text file', onPressed: _sending || _processingAttachments ? null : _pickAttachments, icon: _processingAttachments ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_rounded, color: AppTheme.muted)),
-              if (state.voiceEnabled) IconButton(tooltip: _listening ? 'Stop dictation' : 'Voice input', onPressed: _sending ? null : _toggleVoice, icon: Icon(_listening ? Icons.mic : Icons.mic_none_rounded, color: _listening ? const Color(0xFFE88B8B) : AppTheme.muted)),
+              IconButton(
+                tooltip: 'Add a file from GitHub',
+                icon: const Icon(Icons.code_rounded, color: AppTheme.muted),
+                onPressed: _sending || _processingAttachments || _pendingAttachments.length >= 10 ? null : () async {
+                  final file = await showModalBottomSheet<ChatAttachment>(context: context, isScrollControlled: true, builder: (_) => const GitHubSheet());
+                  if (file != null && mounted) setState(() => _pendingAttachments.add(file));
+                },
+              ),
+              if (state.voiceEnabled && defaultTargetPlatform != TargetPlatform.windows) IconButton(tooltip: _listening ? 'Stop dictation' : 'Voice input', onPressed: _sending ? null : _toggleVoice, icon: Icon(_listening ? Icons.mic : Icons.mic_none_rounded, color: _listening ? const Color(0xFFE88B8B) : AppTheme.muted)),
               const Icon(Icons.lock_outline_rounded, size: 13, color: AppTheme.muted),
               const SizedBox(width: 5),
               const Expanded(child: Text('Your API key stays on this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppTheme.muted, fontSize: 10))),

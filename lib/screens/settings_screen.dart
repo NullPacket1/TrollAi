@@ -138,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 30),
       children: [
-        const Text('Settings', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -.8)),
+        const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const SizedBox(height: 5),
         const Text('Make TroLAí work the way you think.', style: TextStyle(color: AppTheme.muted)),
         const SizedBox(height: 24),
@@ -306,10 +306,12 @@ class _GuardianPanelState extends State<_GuardianPanel> {
       child: Column(children: [
         toggle('Token Guardian', 'Sends repeated text files only once.', guardian.enabled, (v) => guardian.enabled = v),
         toggle('Aggressive optimization', 'Also shortens long older replies.', guardian.aggressive, (v) => guardian.aggressive = v),
+        toggle('Short replies', 'Asks the model to be concise. Code stays complete.', guardian.shortReplies, (v) => guardian.shortReplies = v),
+        toggle('Claude prompt caching', 'Cheaper follow-ups; the first write costs extra.', guardian.promptCache, (v) => guardian.promptCache = v),
         toggle('Quality Lock', 'No shortening in code chats or when you refer back.', guardian.qualityLock, (v) => guardian.qualityLock = v),
         ListTile(
           title: Text('~${guardian.estimatedTokensSaved} input tokens saved (estimate)'),
-          subtitle: Text('${guardian.requests} requests processed'),
+          subtitle: Text('${guardian.requests} requests · ${guardian.cachedTokens} tokens read from cache'),
         ),
       ]),
     );

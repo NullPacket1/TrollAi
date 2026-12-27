@@ -13,12 +13,12 @@ void main() {
         ChatMessage(role: MessageRole.user, content: last),
       ];
 
-  test('keeps only the latest copy of a repeated file', () {
+  test('keeps only the first copy of a repeated file', () {
     final text = 'y' * 1000;
     final input = [file(text), file(text)];
     final out = TokenGuardian().optimize(input);
-    expect(out.last.attachments.single.extractedText, text);
-    expect(out.first.attachments.single.extractedText, isNot(text));
+    expect(out.first.attachments.single.extractedText, text);
+    expect(out.last.attachments.single.extractedText, isNot(text));
     expect(input.first.attachments.single.extractedText, text);
   });
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chat_screen.dart';
+import 'code_screen.dart';
 import 'models_screen.dart';
 import 'providers_screen.dart';
 import 'settings_screen.dart';
@@ -12,21 +13,29 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
-  final _pages = const [ChatScreen(), ModelsScreen(), ProvidersScreen(), SettingsScreen()];
+  final _pages = const [ChatScreen(), CodeScreen(), ModelsScreen(), ProvidersScreen(), SettingsScreen()];
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(child: IndexedStack(index: _index, children: _pages)),
-        bottomNavigationBar: NavigationBar(
+        appBar: _index == 0 ? null : AppBar(toolbarHeight: 46),
+        drawer: Builder(builder: (context) => NavigationDrawer(
           selectedIndex: _index,
-          onDestinationSelected: (value) => setState(() => _index = value),
-          height: 68,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.chat_bubble_outline_rounded), selectedIcon: Icon(Icons.chat_bubble_rounded), label: 'Chat'),
-            NavigationDestination(icon: Icon(Icons.hub_outlined), selectedIcon: Icon(Icons.hub_rounded), label: 'Models'),
-            NavigationDestination(icon: Icon(Icons.key_outlined), selectedIcon: Icon(Icons.key_rounded), label: 'Providers'),
-            NavigationDestination(icon: Icon(Icons.tune_rounded), selectedIcon: Icon(Icons.tune_rounded), label: 'Settings'),
+          onDestinationSelected: (value) {
+            Navigator.pop(context);
+            setState(() => _index = value);
+          },
+          children: const [
+            Padding(
+              padding: EdgeInsets.fromLTRB(24, 18, 16, 12),
+              child: Text('TroLAí', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            NavigationDrawerDestination(icon: Icon(Icons.chat_bubble_outline_rounded, size: 20), label: Text('Chat')),
+            NavigationDrawerDestination(icon: Icon(Icons.terminal_rounded, size: 20), label: Text('Code')),
+            NavigationDrawerDestination(icon: Icon(Icons.hub_outlined, size: 20), label: Text('Models')),
+            NavigationDrawerDestination(icon: Icon(Icons.key_outlined, size: 20), label: Text('Providers')),
+            NavigationDrawerDestination(icon: Icon(Icons.tune_rounded, size: 20), label: Text('Settings')),
           ],
-        ),
+        )),
+        body: SafeArea(child: IndexedStack(index: _index, children: _pages)),
       );
 }
