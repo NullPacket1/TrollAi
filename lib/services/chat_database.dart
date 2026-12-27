@@ -10,7 +10,7 @@ class ChatDatabase {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    final root = Platform.isWindows
+    final root = Platform.isWindows || Platform.isLinux
         ? (await getApplicationSupportDirectory()).path
         : await getDatabasesPath();
     _database = await openDatabase(

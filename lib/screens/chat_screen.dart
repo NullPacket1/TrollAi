@@ -7,13 +7,17 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:provider/provider.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/app_theme.dart';
+import '../core/glass.dart';
+import 'code_block.dart';
 import 'github_sheet.dart';
 import '../models/ai_provider.dart';
 import '../models/chat_message.dart';
@@ -41,6 +45,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _processingAttachments = false;
   bool _stopped = false;
   http.Client? _client;
+  // Kept between messages so the connection can be reused.
+  http.Client? _warm;
   final Set<http.Client> _comparisonClients = {};
   String? _error;
   AppState? _observedState;
@@ -84,6 +90,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _observedState?.removeListener(_onAppStateChanged);
     _stopped = true;
     _client?.close();
+    _warm?.close();
+    _warm = null;
     for (final client in _comparisonClients.toList()) { client.close(); }
     _comparisonClients.clear();
     unawaited(_voice.dispose());
@@ -95,6 +103,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void _stop() {
     _stopped = true;
     _client?.close();
+    _warm?.close();
+    _warm = null;
     for (final client in _comparisonClients.toList()) { client.close(); }
     _comparisonClients.clear();
   }
@@ -116,7 +126,8 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     _stopped = false;
-    final client = _client = http.Client();
+    final client = _client = _warm ??= IOClient(HttpClient()..idleTimeout = const Duration(seconds: 90));
+    var failed = false;
     final thread = (_thread == null ? null : state.threadById(_thread!.id)) ?? state.createThread();
     _thread = thread;
     thread.modelId = state.selectedModel;
@@ -182,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } catch (error) {
+      failed = true;
       if (_stopped) {
         state.updateAssistantMessage(thread, assistant.id, response);
       } else {
@@ -190,7 +202,10 @@ class _ChatScreenState extends State<ChatScreen> {
         state.updateAssistantMessage(thread, assistant.id, response.isEmpty ? 'Request failed: $message' : response);
       }
     } finally {
-      client.close();
+      if (failed || _stopped || !mounted) {
+        client.close();
+        if (identical(_warm, client)) _warm = null;
+      }
       if (identical(_client, client)) _client = null;
       if (mounted) setState(() => _sending = false);
       _scrollToBottom();
@@ -611,7 +626,7 @@ class _ChatScreenState extends State<ChatScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
         child: Row(children: [
-          IconButton(tooltip: 'Menu', onPressed: () => Scaffold.of(context).openDrawer(), icon: const Icon(Icons.menu_rounded)),
+          if (MediaQuery.of(context).size.width < 800) IconButton(tooltip: 'Menu', onPressed: () => Scaffold.of(context).openDrawer(), icon: const Icon(Icons.menu_rounded)),
           const SizedBox(width: 4),
           const Expanded(child: Text('TroLAí', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
           IconButton(tooltip: 'Compare models', onPressed: _sending ? null : _compareWithAnother, icon: const Icon(Icons.compare_arrows_rounded)),
@@ -623,7 +638,7 @@ class _ChatScreenState extends State<ChatScreen> {
       Expanded(
         child: messages.isEmpty
             ? _welcome(state)
-            : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), itemCount: messages.length, itemBuilder: (_, index) => _messageBubble(messages[index], messages)),
+            : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), itemCount: messages.length, itemBuilder: (_, index) => Appear(key: ValueKey(messages[index].id), createdAt: messages[index].createdAt, child: _messageBubble(messages[index], messages))),
       ),
       if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Row(children: [const Icon(Icons.error_outline, color: Color(0xFFFF8585), size: 16), const SizedBox(width: 7), Expanded(child: Text(_error!, style: const TextStyle(color: Color(0xFFFFA0A0), fontSize: 12)))])),
       _workflowBar(),
@@ -1126,15 +1141,15 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _welcome(AppState state) => Center(child: SingleChildScrollView(padding: const EdgeInsets.all(28), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/branding/trolai-icon.png', width: 64, height: 64, fit: BoxFit.cover)),
         const SizedBox(height: 22),
-        Text(DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 18 ? 'Good afternoon' : 'Good evening', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, letterSpacing: -.5)),
+        Text(DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 18 ? 'Good afternoon' : 'Good evening', textAlign: TextAlign.center, style: GoogleFonts.sourceSerif4(fontSize: 26, fontWeight: FontWeight.w400)),
         const SizedBox(height: 9),
         const Text('What can I help you with?', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.5)),
         const SizedBox(height: 25),
-        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: ['Explain a concept', 'Write some code', 'Brainstorm ideas'].map((value) => ActionChip(
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: ['Explain a concept', 'Write some code', 'Brainstorm ideas'].map((value) => SpringTap(child: ActionChip(
           label: Text(value, style: const TextStyle(fontSize: 12)),
           backgroundColor: Theme.of(context).colorScheme.surface,
           onPressed: () { _input.text = value; _input.selection = TextSelection.collapsed(offset: value.length); },
-        )).toList()),
+        ))).toList()),
         const SizedBox(height: 16),
         Text(state.hasSelectedKey ? 'Connected: ${state.selectedConnection?.name ?? ''}' : 'Add an API key in Providers to begin', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
       ])));
@@ -1161,11 +1176,13 @@ class _ChatScreenState extends State<ChatScreen> {
             MarkdownBody(
               data: message.content.isEmpty ? '…' : message.content,
               selectable: true,
+              builders: {'pre': CodeBlockBuilder()},
               styleSheet: MarkdownStyleSheet(
-                p: const TextStyle(fontSize: 14, height: 1.65),
+                p: GoogleFonts.sourceSerif4(fontSize: 15.5, height: 1.65).copyWith(fontFamilyFallback: AppTheme.persianFallback),
                 blockSpacing: 12,
                 code: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: AppTheme.accent),
-                codeblockDecoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(12)),
+                codeblockDecoration: const BoxDecoration(),
+                codeblockPadding: EdgeInsets.zero,
                 h1: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
                 h2: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 blockquoteDecoration: const BoxDecoration(border: Border(left: BorderSide(color: AppTheme.accent, width: 3))),
@@ -1177,7 +1194,7 @@ class _ChatScreenState extends State<ChatScreen> {
               IconButton(tooltip: 'Copy', visualDensity: VisualDensity.compact, onPressed: () => _copyMessage(message.content), icon: const Icon(Icons.copy_rounded, size: 15, color: AppTheme.muted)),
               if (isUser) IconButton(tooltip: 'Edit and resend', visualDensity: VisualDensity.compact, onPressed: () => _editMessage(message), icon: const Icon(Icons.edit_outlined, size: 15, color: AppTheme.muted)),
               if (isLastAssistant && message.content.isNotEmpty) ...[
-                if (context.read<AppState>().voiceEnabled) IconButton(tooltip: 'Read aloud', visualDensity: VisualDensity.compact, onPressed: () => _speak(message.content), icon: const Icon(Icons.volume_up_outlined, size: 16, color: AppTheme.muted)),
+                if (context.read<AppState>().voiceEnabled && defaultTargetPlatform != TargetPlatform.linux) IconButton(tooltip: 'Read aloud', visualDensity: VisualDensity.compact, onPressed: () => _speak(message.content), icon: const Icon(Icons.volume_up_outlined, size: 16, color: AppTheme.muted)),
                 IconButton(tooltip: 'Regenerate response', visualDensity: VisualDensity.compact, onPressed: _regenerate, icon: const Icon(Icons.refresh_rounded, size: 16, color: AppTheme.muted)),
               ],
             ]),
@@ -1211,13 +1228,29 @@ class _ChatScreenState extends State<ChatScreen> {
         )).toList()),
       );
 
+  DateTime? _lastPreconnect;
+
+  /// Opens the provider connection while the person is still typing.
+  void _preconnect(AppState state) {
+    final connection = state.selectedConnection;
+    final now = DateTime.now();
+    if (connection == null || _sending) return;
+    if (_lastPreconnect != null && now.difference(_lastPreconnect!).inSeconds < 60) return;
+    _lastPreconnect = now;
+    final uri = Uri.tryParse(connection.config.baseUrl);
+    if (uri == null || !uri.hasScheme) return;
+    _warm ??= IOClient(HttpClient()..idleTimeout = const Duration(seconds: 90));
+    // No API key or chat text is sent; any status code is fine.
+    _warm!.head(uri).then((_) {}, onError: (_) {});
+  }
+
   Widget _composer(AppState state) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-        child: Container(
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(28), border: Border.all(color: Theme.of(context).dividerColor), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6))]),
+        child: Glass(radius: 24, child: Container(
           child: Column(children: [
             TextField(
               controller: _input,
+              onChanged: (_) => _preconnect(state),
               minLines: 1,
               maxLines: 6,
               textCapitalization: TextCapitalization.sentences,
@@ -1235,14 +1268,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (file != null && mounted) setState(() => _pendingAttachments.add(file));
                 },
               ),
-              if (state.voiceEnabled && defaultTargetPlatform != TargetPlatform.windows) IconButton(tooltip: _listening ? 'Stop dictation' : 'Voice input', onPressed: _sending ? null : _toggleVoice, icon: Icon(_listening ? Icons.mic : Icons.mic_none_rounded, color: _listening ? const Color(0xFFE88B8B) : AppTheme.muted)),
+              if (state.voiceEnabled && defaultTargetPlatform != TargetPlatform.windows && defaultTargetPlatform != TargetPlatform.linux) IconButton(tooltip: _listening ? 'Stop dictation' : 'Voice input', onPressed: _sending ? null : _toggleVoice, icon: Icon(_listening ? Icons.mic : Icons.mic_none_rounded, color: _listening ? const Color(0xFFE88B8B) : AppTheme.muted)),
               const Icon(Icons.lock_outline_rounded, size: 13, color: AppTheme.muted),
               const SizedBox(width: 5),
               const Expanded(child: Text('Your API key stays on this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppTheme.muted, fontSize: 10))),
               IconButton.filled(onPressed: _sending ? _stop : _send, style: IconButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: Colors.black, disabledBackgroundColor: AppTheme.elevated), icon: _sending ? const Icon(Icons.stop_rounded, size: 19) : const Icon(Icons.arrow_upward_rounded, size: 19)),
             ])),
           ]),
-        ),
+        )),
       );
 }
 
