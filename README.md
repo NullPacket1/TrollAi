@@ -5,136 +5,129 @@ Your AI. Your Models. Your Rules.
 A multi-provider AI chat experience built for people who want more control over their AI.
 
 <br/><a href="https://github.com/NullPacket1/TrollAi/releases/tag/Trolai">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20FOR%20ANDROID-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"/>
+  <img src="https://img.shields.io/badge/DOWNLOAD-TROLAÍ-8957E5?style=for-the-badge&logo=github&logoColor=white" alt="Download TroLAí"/>
 </a><br/><br/>
 
-"Features" (#-features) · "Installation" (#-installation) · "Configuration" (#-configuration) · "Security" (#-security) · "License" (#-license)
+<img src="https://img.shields.io/badge/ANDROID-SUPPORTED-3DDC84?style=flat-square&logo=android&logoColor=white"/>
+<img src="https://img.shields.io/badge/WINDOWS-SUPPORTED-0078D6?style=flat-square&logo=windows&logoColor=white"/>
+<img src="https://img.shields.io/badge/BUILT%20WITH-FLUTTER-48BDFE?style=flat-square&logo=flutter&logoColor=white"/>
+<img src="https://img.shields.io/badge/LICENSE-MIT-8957E5?style=flat-square"/></div>---
 
-<br/><img src="https://img.shields.io/badge/PLATFORM-ANDROID-9B8CFF?style=flat-square"/>
-<img src="https://img.shields.io/badge/FRAMEWORK-FLUTTER-48BDFE?style=flat-square"/>
-<img src="https://img.shields.io/badge/STATUS-PUBLIC%20RELEASE-8B5CF6?style=flat-square"/>
-<img src="https://img.shields.io/badge/LICENSE-MIT-9B8CFF?style=flat-square"/></div>---
+Contents
 
-✦ Meet TroLAí
-
-TroLAí is an AI chat application designed to bring multiple AI providers and model configurations into one place.
-
-Instead of being locked into a single AI service, TroLAí gives you the flexibility to connect compatible providers, configure your experience, and choose how you interact with AI.
-
-One interface. Multiple possibilities. Your control.
+- "About" (#about)
+- "Features" (#features)
+- "Platforms" (#platforms)
+- "Installation" (#installation)
+- "Configuration" (#configuration)
+- "Security" (#security)
+- "Download Verification" (#download-verification)
+- "License" (#license)
 
 ---
 
-◈ Features
+About
+
+TroLAí is a multi-provider AI chat application built with Flutter.
+
+It brings compatible AI providers, model selection, custom generation settings, and voice interaction together in one experience.
+
+One app. Multiple providers. Your choice.
+
+Features
 
 Feature| Description
 Multi-provider support| Connect compatible AI providers
 Bring Your Own Key| Use your own API credentials
-Model selection| Choose from models supported by your provider
-Custom parameters| Adjust temperature and output token limits
-Voice input| Interact using voice when supported
+Model selection| Choose supported AI models
+Custom parameters| Configure temperature and output limits
+Voice input| Interact using voice
 Read aloud| Listen to AI responses
 Local tool calling| Use supported local tools
-Customization| Configure your chat experience
+Customization| Configure your experience
 
----
+Platforms
 
-✧ The Experience
+TroLAí is designed for two platforms:
 
-<div align="center">Built around your workflow
+- Android — Mobile AI chat experience.
+- Windows — Desktop AI chat experience.
 
-Connect. Configure. Chat.
+Both builds depend on the features and dependencies supported by the respective release.
 
-</div>TroLAí aims to keep AI interaction straightforward while giving advanced users meaningful control over their setup.
-
-- Choose your provider.
-- Add your own API key.
-- Select a supported model.
-- Configure generation settings.
-- Start chatting.
-
----
-
-⬇ Installation
+Installation
 
 Android
 
-1. Open the official release page.
-2. Download the available APK asset.
-3. Open the downloaded file on your Android device.
-4. Allow installation from your browser or file manager if Android asks.
+1. Visit the "latest TroLAí release" (https://github.com/NullPacket1/TrollAi/releases/tag/Trolai).
+2. Download the Android APK.
+3. Open the APK on your device.
+4. Allow installation if Android requests permission.
 5. Launch TroLAí and configure your provider.
 
-<div align="center"><a href="https://github.com/NullPacket1/TrollAi/releases/tag/Trolai">
-  <img src="https://img.shields.io/badge/GET%20TROLAÍ-Download%20Release-8B5CF6?style=for-the-badge" alt="Get TroLAí"/>
-</a></div>---
+Windows
 
-⚙ Configuration
+1. Visit the "TroLAí releases" (https://github.com/NullPacket1/TrollAi/releases).
+2. Download the Windows build if it is available in the release assets.
+3. Extract the archive if necessary.
+4. Run the application.
 
-TroLAí supports configurable generation settings.
+Configuration
 
-Setting| Description
+TroLAí provides configurable AI settings.
+
+Setting| Purpose
 Temperature| Controls response randomness
-Maximum output tokens| Sets the response length limit
-Voice input| Enables voice-based interaction
+Maximum output tokens| Sets the maximum response length
+Voice input| Enables voice interaction
 Read aloud| Reads responses aloud
 Local tool calling| Enables supported local tools
 
-Available settings and capabilities depend on the selected provider and model.
+Available options depend on the selected provider and model.
 
----
+Security
 
-🔐 Security & Privacy
+Your API keys are sensitive.
 
-Your API credentials are sensitive.
+- Never publish your API keys.
+- Never commit private credentials to GitHub.
+- Do not embed private provider keys in public application builds.
+- Review your provider's privacy and pricing policies.
+- Keep the application and its dependencies updated.
 
-- Never share your API keys publicly.
-- Never commit personal API keys to GitHub.
-- Avoid embedding private provider credentials in a public APK.
-- Use trusted providers and review their privacy policies.
-- Keep your app and dependencies updated.
+Note: API usage may cost money depending on your provider, model, and account limits.
 
-Important: API usage may incur charges depending on your provider, model, and account limits. Check the provider's pricing before using it.
+Download Verification
 
----
-
-🧩 Verify Your Download
-
-You can use the SHA-256 checksum below to verify that your downloaded file matches the expected release file.
+Use the SHA-256 checksum to verify the matching release file.
 
 SHA-256
 
 a2f5c829218cb204222d14df038c568acbe570fbbe425f4cd3f874198dc11508
 
-On Windows, run:
+Windows:
 
 Get-FileHash .\TroLAi.apk -Algorithm SHA256
 
-On Linux:
+Linux:
 
 sha256sum TroLAi.apk
 
-Compare the resulting hash with the value above. Make sure the filename matches the APK you downloaded.
+Compare the result with the checksum above. Make sure you are checking the exact file this checksum belongs to.
 
----
+Project Links
 
-◈ Project
+- "GitHub Repository" (https://github.com/NullPacket1/TrollAi)
+- "Download Releases" (https://github.com/NullPacket1/TrollAi/releases)
+- "Report an Issue" (https://github.com/NullPacket1/TrollAi/issues)
 
-| 
-Repository| "NullPacket1/TrollAi" (https://github.com/NullPacket1/TrollAi)
-Releases| "View all releases" (https://github.com/NullPacket1/TrollAi/releases)
-Current release| "TroLAí" (https://github.com/NullPacket1/TrollAi/releases/tag/Trolai)
-Issues| "Report a problem" (https://github.com/NullPacket1/TrollAi/issues)
+License
 
----
+TroLAí is licensed under the MIT License.
 
-📜 License
+You can use, modify, distribute, and build upon this project under the terms of the license.
 
-TroLAí is released under the MIT License.
-
-You are free to use, modify, distribute, and build upon the project, subject to the license terms.
-
-See ""LICENSE"" (LICENSE) for details.
+See "LICENSE" (LICENSE) for details.
 
 ---
 
@@ -142,8 +135,8 @@ See ""LICENSE"" (LICENSE) for details.
 
 Less limits. More possibilities.
 
-Made with Flutter.
+Built with Flutter.
 
-<br/>"⬇ Download" (https://github.com/NullPacket1/TrollAi/releases/tag/Trolai) · "★ Star the repository" (https://github.com/NullPacket1/TrollAi)
+"Download TroLAí" (https://github.com/NullPacket1/TrollAi/releases/tag/Trolai) · "GitHub" (https://github.com/NullPacket1/TrollAi)
 
 </div>
