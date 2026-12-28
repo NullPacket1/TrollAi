@@ -3,11 +3,15 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/text_direction.dart';
 import '../models/chat_message.dart';
 import '../state/app_state.dart';
+import 'code_block.dart';
 
 const _green = Color(0xFF7EE2A8);
 const _dim = Color(0xFF8A8F98);
@@ -16,8 +20,27 @@ const _mono = TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.5, colo
 const _prompt = 'You are a senior software engineer in a terminal-style client. '
     'Be concise and precise. Give complete code in fenced blocks and name each file. '
     'You cannot run commands or edit files, so never claim that you did.';
-const _help = '/add    attach source files to your next message\n'
-    '/copy   copy the last code block\n'
+/// Commands that wrap your text or attached files in a ready instruction.
+const _actions = {
+  'fix': 'Find the bug, explain the cause briefly and give the corrected code.',
+  'explain': 'Explain how this code works, step by step and briefly.',
+  'review': 'Review this code. List real problems by severity, each with a fix.',
+  'test': 'Write thorough unit tests, including edge cases.',
+  'refactor': 'Refactor for clarity without changing behaviour.',
+  'optimize': 'Improve performance and explain each trade-off.',
+  'secure': 'Audit for security weaknesses and show how to fix them.',
+  'docs': 'Write concise documentation and doc comments.',
+  'convert': 'Convert this code to the language or framework named below.',
+  'commit': 'Write a conventional commit message for these changes.',
+  'plan': 'Make a short implementation plan before writing any code.',
+};
+const _tools = ['add', 'memory', 'retry', 'export', 'copy', 'model', 'clear', 'help'];
+final _help = '${_actions.entries.map((e) => '/${e.key}  ${e.value}').join('\n')}\n'
+    '/add  attach source files\n'
+    '/memory <text>  save project rules (/memory clear removes them)\n'
+    '/retry  ask the last question again\n'
+    '/export  copy the whole session\n'
+    '/copy  copy the last code block\n'
     '/model  show the current model\n'
     '/clear  start a new session';
 
@@ -37,6 +60,20 @@ class _CodeScreenState extends State<CodeScreen> {
   String _live = '';
   http.Client? _client;
   bool _stopped = false;
+  String _memory = '';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) => _memory = prefs.getString('code.memory') ?? '');
+  }
+
+  Future<void> _remember(String value) async {
+    if (value.isEmpty) return _show(_memory.isEmpty ? 'No project rules saved.' : 'Project rules:\n$_memory');
+    _memory = value == 'clear' ? '' : value;
+    await (await SharedPreferences.getInstance()).setString('code.memory', _memory);
+    _show(_memory.isEmpty ? 'Project rules removed.' : 'Project rules saved. They are sent with every code request.');
+  }
 
   @override
   void dispose() {
@@ -83,20 +120,49 @@ class _CodeScreenState extends State<CodeScreen> {
   }
 
   Future<void> _run() async {
-    final text = _input.text.trim();
+    final typed = _input.text.trim();
+    var text = typed;
     if (text.isEmpty || _client != null) return;
     final state = context.read<AppState>();
     if (text.startsWith('/')) {
-      _input.clear();
-      if (text == '/add') return _addFiles();
-      if (text == '/copy') return _copyCode();
-      if (text == '/model') return _show('${state.selectedConnection?.name ?? 'No provider'} / ${state.selectedModel}');
-      if (text == '/clear') {
-        _history.clear();
-        _files.clear();
-        return _show('Session cleared.');
+      final match = RegExp(r'^/(\S*)\s*([\s\S]*)$').firstMatch(text)!;
+      final name = match.group(1)!;
+      final rest = match.group(2)!.trim();
+      final action = _actions[name];
+      if (action != null) {
+        if (rest.isEmpty && _files.isEmpty && _history.isEmpty) {
+          return _show('Add code after /$name, or attach files with /add.');
+        }
+        text = '$action\n\n$rest'.trim();
+      } else {
+        _input.clear();
+        if (name == 'add') return _addFiles();
+        if (name == 'copy') return _copyCode();
+        if (name == 'memory') return _remember(rest);
+        if (name == 'model') return _show('${state.selectedConnection?.name ?? 'No provider'} / ${state.selectedModel}');
+        if (name == 'export') {
+          if (_history.isEmpty) return _show('Nothing to export yet.');
+          await Clipboard.setData(ClipboardData(text: _history.map((m) => '## ${m.role.name}\n${m.content}').join('\n\n')));
+          return _show('Session copied.');
+        }
+        if (name == 'retry') {
+          final index = _history.lastIndexWhere((m) => m.role == MessageRole.user);
+          if (index < 0) return _show('Nothing to retry.');
+          final last = _history[index];
+          _history.removeRange(index, _history.length);
+          _files
+            ..clear()
+            ..addAll(last.attachments);
+          _input.text = last.content;
+          return _run();
+        }
+        if (name == 'clear') {
+          _history.clear();
+          _files.clear();
+          return _show('Session cleared.');
+        }
+        return _show(_help);
       }
-      return _show(_help);
     }
     final connection = state.selectedConnection;
     if (connection == null || !state.hasSelectedKey || state.selectedModel.isEmpty) {
@@ -122,7 +188,7 @@ class _CodeScreenState extends State<CodeScreen> {
         apiKey: state.keyFor(connection.id),
         model: model,
         messages: List.of(_history),
-        systemPrompt: _prompt,
+        systemPrompt: _memory.isEmpty ? _prompt : '$_prompt\n\nProject rules from the user:\n$_memory',
         temperature: 0.2,
         maxTokens: state.maxTokens,
         toolsEnabled: false,
@@ -149,7 +215,7 @@ class _CodeScreenState extends State<CodeScreen> {
       _live = '';
       if (reply.isEmpty) {
         _history.remove(user);
-        _input.text = text;
+        _input.text = typed;
       } else {
         _history.add(ChatMessage(role: MessageRole.assistant, content: reply));
         _files.clear();
@@ -177,14 +243,49 @@ class _CodeScreenState extends State<CodeScreen> {
               for (final m in _history)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: SelectableText(
-                    m.role == MessageRole.user ? '❯ ${m.content}' : m.content,
-                    style: m.role == MessageRole.user ? _mono.copyWith(color: _green) : _mono,
-                  ),
+                  child: Directionality(textDirection: textDirectionOf(m.content), child: m.role == MessageRole.user
+                      ? SelectableText('❯ ${m.content}', style: _mono.copyWith(color: _green))
+                      : MarkdownBody(
+                          data: m.content,
+                          selectable: true,
+                          builders: {'pre': CodeBlockBuilder()},
+                          styleSheet: MarkdownStyleSheet(
+                            p: _mono,
+                            code: _mono.copyWith(color: _green),
+                            listBullet: _mono,
+                            h1: _mono.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                            h2: _mono.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                            h3: _mono.copyWith(fontWeight: FontWeight.w700),
+                            codeblockDecoration: const BoxDecoration(),
+                            codeblockPadding: EdgeInsets.zero,
+                          ),
+                        )),
                 ),
-              if (_live.isNotEmpty) Text(_live, style: _mono),
+              if (_live.isNotEmpty) Text(_live, textDirection: textDirectionOf(_live), style: _mono),
               if (_notice.isNotEmpty) Text(_notice, style: _mono.copyWith(color: _dim)),
             ]),
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _input,
+            builder: (context, value, _) {
+              final typed = value.text;
+              if (!typed.startsWith('/') || typed.contains(RegExp(r'\s'))) return const SizedBox.shrink();
+              final names = [..._actions.keys, ..._tools].where((n) => '/$n'.startsWith(typed));
+              return SizedBox(
+                height: 40,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
+                  for (final name in names)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        label: Text('/$name', style: _mono.copyWith(color: _green, fontSize: 12)),
+                        backgroundColor: const Color(0xFF1A1D22),
+                        onPressed: () => _input.value = TextEditingValue(text: '/$name ', selection: TextSelection.collapsed(offset: name.length + 2)),
+                      ),
+                    ),
+                ]),
+              );
+            },
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 6, 8),
@@ -199,7 +300,7 @@ class _CodeScreenState extends State<CodeScreen> {
                   minLines: 1,
                   maxLines: 5,
                   decoration: InputDecoration(
-                    hintText: 'ask or /help',
+                    hintText: 'ask, or type / for commands',
                     hintStyle: _mono.copyWith(color: _dim),
                     filled: false,
                     border: InputBorder.none,

@@ -17,8 +17,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/app_theme.dart';
 import '../core/glass.dart';
+import '../core/text_direction.dart';
 import 'code_block.dart';
 import 'github_sheet.dart';
+import 'prompt_bar.dart';
 import '../models/ai_provider.dart';
 import '../models/chat_message.dart';
 import '../services/workflow_prompts.dart';
@@ -638,12 +640,13 @@ class _ChatScreenState extends State<ChatScreen> {
       Expanded(
         child: messages.isEmpty
             ? _welcome(state)
-            : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), itemCount: messages.length, itemBuilder: (_, index) => Appear(key: ValueKey(messages[index].id), createdAt: messages[index].createdAt, child: _messageBubble(messages[index], messages))),
+            : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), itemCount: messages.length, itemBuilder: (_, index) => Appear(key: ValueKey(messages[index].id), createdAt: messages[index].createdAt, child: Directionality(textDirection: textDirectionOf(messages[index].content), child: _messageBubble(messages[index], messages)))),
       ),
       if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Row(children: [const Icon(Icons.error_outline, color: Color(0xFFFF8585), size: 16), const SizedBox(width: 7), Expanded(child: Text(_error!, style: const TextStyle(color: Color(0xFFFFA0A0), fontSize: 12)))])),
       _workflowBar(),
       if (_pendingAttachments.isNotEmpty) _pendingPreview(),
-      _composer(state),
+      PromptBar(controller: _input),
+        _composer(state),
     ]);
   }
 
@@ -1139,17 +1142,43 @@ class _ChatScreenState extends State<ChatScreen> {
       );
 
   Widget _welcome(AppState state) => Center(child: SingleChildScrollView(padding: const EdgeInsets.all(28), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/branding/trolai-icon.png', width: 64, height: 64, fit: BoxFit.cover)),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(color: const Color(0xFF0A84FF).withValues(alpha: .45), blurRadius: 36, offset: const Offset(-8, 4)),
+              BoxShadow(color: const Color(0xFFBF5AF2).withValues(alpha: .40), blurRadius: 36, offset: const Offset(8, 4)),
+            ],
+          ),
+          child: ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/branding/trolai-icon.png', width: 68, height: 68, fit: BoxFit.cover)),
+        ),
         const SizedBox(height: 22),
         Text(DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 18 ? 'Good afternoon' : 'Good evening', textAlign: TextAlign.center, style: GoogleFonts.sourceSerif4(fontSize: 26, fontWeight: FontWeight.w400)),
         const SizedBox(height: 9),
         const Text('What can I help you with?', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.5)),
         const SizedBox(height: 25),
-        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: ['Explain a concept', 'Write some code', 'Brainstorm ideas'].map((value) => SpringTap(child: ActionChip(
-          label: Text(value, style: const TextStyle(fontSize: 12)),
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          onPressed: () { _input.text = value; _input.selection = TextSelection.collapsed(offset: value.length); },
-        ))).toList()),
+        Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
+          for (final (icon, color, value) in const [
+            (Icons.lightbulb_outline_rounded, Color(0xFFFFB340), 'Explain a concept'),
+            (Icons.code_rounded, Color(0xFF32D74B), 'Write some code'),
+            (Icons.auto_awesome_rounded, Color(0xFFBF5AF2), 'Brainstorm ideas'),
+            (Icons.translate_rounded, Color(0xFF64D2FF), 'Translate a text'),
+          ])
+            Appear(createdAt: DateTime.now(), child: SpringTap(child: SizedBox(
+              width: 146,
+              child: Glass(radius: 18, child: InkWell(
+                onTap: () { _input.text = value; _input.selection = TextSelection.collapsed(offset: value.length); },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(icon, color: color, size: 20),
+                    const SizedBox(height: 10),
+                    Text(value, style: const TextStyle(fontSize: 12)),
+                  ]),
+                ),
+              )),
+            ))),
+        ]),
         const SizedBox(height: 16),
         Text(state.hasSelectedKey ? 'Connected: ${state.selectedConnection?.name ?? ''}' : 'Add an API key in Providers to begin', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
       ])));
@@ -1164,7 +1193,7 @@ class _ChatScreenState extends State<ChatScreen> {
         margin: const EdgeInsets.only(bottom: 20),
         width: isUser ? null : double.infinity,
         padding: EdgeInsets.symmetric(horizontal: isUser ? 16 : 2, vertical: isUser ? 12 : 4),
-        decoration: BoxDecoration(color: isUser ? Theme.of(context).colorScheme.surfaceContainerHighest : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(gradient: isUser ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [const Color(0xFF0A84FF).withValues(alpha: .28), const Color(0xFFBF5AF2).withValues(alpha: .22)]) : null, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (message.attachments.isNotEmpty) ...[
             Wrap(spacing: 7, runSpacing: 7, children: message.attachments.map((attachment) => _attachmentPreview(attachment, compact: true)).toList()),
@@ -1248,8 +1277,9 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
         child: Glass(radius: 24, child: Container(
           child: Column(children: [
-            TextField(
+            ValueListenableBuilder<TextEditingValue>(valueListenable: _input, builder: (context, value, _) => TextField(
               controller: _input,
+              textDirection: textDirectionOf(value.text),
               onChanged: (_) => _preconnect(state),
               minLines: 1,
               maxLines: 6,
@@ -1257,7 +1287,7 @@ class _ChatScreenState extends State<ChatScreen> {
               textInputAction: TextInputAction.newline,
               onSubmitted: (_) => _send(),
               decoration: const InputDecoration(hintText: 'Message TroLAí…', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, fillColor: Colors.transparent, contentPadding: EdgeInsets.fromLTRB(20, 18, 20, 8)),
-            ),
+            )),
             Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Row(children: [
               IconButton(tooltip: 'Attach image, document, audio or text file', onPressed: _sending || _processingAttachments ? null : _pickAttachments, icon: _processingAttachments ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_rounded, color: AppTheme.muted)),
               IconButton(
@@ -1272,7 +1302,7 @@ class _ChatScreenState extends State<ChatScreen> {
               const Icon(Icons.lock_outline_rounded, size: 13, color: AppTheme.muted),
               const SizedBox(width: 5),
               const Expanded(child: Text('Your API key stays on this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppTheme.muted, fontSize: 10))),
-              IconButton.filled(onPressed: _sending ? _stop : _send, style: IconButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: Colors.black, disabledBackgroundColor: AppTheme.elevated), icon: _sending ? const Icon(Icons.stop_rounded, size: 19) : const Icon(Icons.arrow_upward_rounded, size: 19)),
+              SpringTap(child: DecoratedBox(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFF0A84FF), Color(0xFFBF5AF2)])), child: IconButton.filled(onPressed: _sending ? _stop : _send, style: IconButton.styleFrom(backgroundColor: Colors.transparent, foregroundColor: Colors.white), icon: _sending ? const Icon(Icons.stop_rounded, size: 19) : const Icon(Icons.arrow_upward_rounded, size: 19)))),
             ])),
           ]),
         )),
