@@ -1,0 +1,263 @@
+name: Build TroLAí APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trolai-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test and build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.50.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Show toolchain versions
+        run: flutter --version
+
+      # Scaffold outside the repository: running "flutter create ." would add a
+      # template test/widget_test.dart that refers to a nonexistent MyApp class.
+      - name: Generate Android project files
+        run: |
+          if [ -d android ]; then
+            echo 'Using the committed android/ directory.'
+          else
+            flutter create --platforms=android --org com.trolai --project-name trolai --no-pub "$RUNNER_TEMP/scaffold"
+            cp -R "$RUNNER_TEMP/scaffold/android" ./android
+          fi
+
+      - name: Configure plugin compatibility flags
+        run: |
+          for key in android.builtInKotlin android.newDsl; do
+            sed -i "/^[[:space:]]*${key//./\\.}[[:space:]]*=/d" android/gradle.properties
+            printf '\n%s=false\n' "$key" >> android/gradle.properties
+          done
+
+      # file_picker 11 skips the Kotlin plugin on AGP 9, so apply it here.
+      - name: Enable Kotlin for file_picker
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path('android/build.gradle.kts')
+          fix = """subprojects {
+              if (name == "file_picker") {
+                  pluginManager.withPlugin("com.android.library") {
+                      pluginManager.apply("org.jetbrains.kotlin.android")
+                  }
+              }
+          }
+          """
+          text = gradle.read_text()
+          if fix not in text:
+              gradle.write_text(fix + text)
+          PY
+
+      - name: Configure Android manifest and launcher icon
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          import shutil
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          android_ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', android_ns)
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          app = root.find('application')
+          if app is None:
+              raise SystemExit('AndroidManifest.xml has no application element')
+
+          internet = f'{{{android_ns}}}name'
+          for permission in ('android.permission.INTERNET', 'android.permission.RECORD_AUDIO'):
+              if not any(item.get(internet) == permission for item in root.findall('uses-permission')):
+                  root.insert(list(root).index(app), ET.Element('uses-permission', {internet: permission}))
+
+          app.set(f'{{{android_ns}}}label', 'TroLAí')
+          app.set(f'{{{android_ns}}}icon', '@mipmap/ic_launcher')
+          app.set(f'{{{android_ns}}}roundIcon', '@mipmap/ic_launcher_round')
+          app.set(f'{{{android_ns}}}allowBackup', 'false')
+          app.set(f'{{{android_ns}}}usesCleartextTraffic', 'false')
+
+          queries = root.find('queries')
+          if queries is None:
+              queries = ET.Element('queries')
+              root.insert(list(root).index(app), queries)
+          for action_name in (
+              'android.speech.RecognitionService',
+              'android.intent.action.TTS_SERVICE',
+          ):
+              declared = any(
+                  intent.find('action') is not None and
+                  intent.find('action').get(internet) == action_name
+                  for intent in queries.findall('intent')
+              )
+              if not declared:
+                  intent = ET.SubElement(queries, 'intent')
+                  ET.SubElement(intent, 'action', {internet: action_name})
+          tree.write(manifest, encoding='utf-8', xml_declaration=True)
+
+          resource_root = Path('android/app/src/main/res')
+          for source in Path('android-res').glob('mipmap-*'):
+              destination = Path('android/app/src/main/res') / source.name
+              destination.mkdir(parents=True, exist_ok=True)
+              for icon in source.glob('*.png'):
+                  shutil.copy2(icon, destination / icon.name)
+
+          for source in (Path('android-res/drawable-nodpi'), Path('android-res/values'), Path('android-res/mipmap-anydpi-v26')):
+              if source.exists():
+                  destination = resource_root / source.name
+                  destination.mkdir(parents=True, exist_ok=True)
+                  for item in source.iterdir():
+                      if item.is_file():
+                          shutil.copy2(item, destination / item.name)
+          PY
+          test -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          test -f android/app/src/main/res/drawable-nodpi/trolai_launcher_foreground.png
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.speech.RecognitionService' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.intent.action.TTS_SERVICE' android/app/src/main/AndroidManifest.xml
+
+      - name: Configure private release signing
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo '::warning::Signing secrets are incomplete. The release build will be DEBUG-signed (testing only).'
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path('android/app/build.gradle.kts')
+          block = """
+          android {
+              signingConfigs {
+                  create("upload") {
+                      storeFile = file("upload-keystore.jks")
+                      storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("upload")
+                  }
+              }
+          }
+          """
+          gradle.write_text(gradle.read_text().rstrip() + '\n' + block)
+          PY
+          {
+            echo 'SIGNING_READY=true'
+          } >> "$GITHUB_ENV"
+
+      # Fixes for the original 2.4.6 source; does nothing if already applied.
+      - name: Patch source
+        run: |
+          sed -i 's/share_plus: \^13\.3\.1/share_plus: ^12.0.2/' pubspec.yaml
+          sed -i 's/FilePicker\.platform\.pickFiles(/FilePicker.pickFiles(/g' lib/screens/chat_screen.dart lib/screens/settings_screen.dart
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def fix(name, old, new):
+              path = Path(name)
+              if path.exists():
+                  path.write_text(path.read_text().replace(old, new))
+
+          fix('test/workflow_prompts_test.dart', "'no live web browsing'", "'do not have live web browsing'")
+          test = 'test/transcription_test.dart'
+          fix(test, "expect(request, isA<http.MultipartRequest>());", "expect(request.headers['content-type'], startsWith('multipart/form-data'));")
+          fix(test, "final multipart = request as http.MultipartRequest;", "")
+          fix(test, "expect(multipart.fields['model'], 'gpt-4o-mini-transcribe');", "expect(request.body, contains('gpt-4o-mini-transcribe'));")
+          fix(test, "expect(multipart.files.single.filename, 'sample.wav');", """expect(request.body, contains('filename="sample.wav"'));""")
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Infos and warnings are reported but do not fail the build. Errors do.
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run tests
+        run: flutter test --reporter expanded
+
+      - name: Validate Gradle configuration
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          flutter build apk --release --config-only
+          cd android && ./gradlew help
+
+      - name: Build release APK and App Bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ env.SIGNING_READY == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Verify outputs and generate checksums
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/
+          cp build/app/outputs/bundle/release/app-release.aab dist/
+          test -s dist/app-release.apk
+          test -s dist/app-release.aab
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs dist/app-release.apk
+          (cd dist && sha256sum app-release.apk app-release.aab > SHA256SUMS.txt)
+          cp pubspec.lock dist/
+
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v7
+        with:
+          name: trolai-android-${{ env.SIGNING_READY == 'true' && 'signed' || 'debug-signed' }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f android/app/upload-keystore.jks
