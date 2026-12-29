@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Remove retired Vault files
+        run: rm -f lib/screens/vault_screen.dart lib/screens/vault_graph.dart lib/services/note_links.dart test/note_links_test.dart
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
