@@ -1,7 +1,7 @@
 name: trolai
 description: TroLAí is a privacy-conscious, multi-provider AI client for Android.
 publish_to: 'none'
-version: 3.2.0+30
+version: 6.2.0+41
 
 environment:
   sdk: '>=3.14.0 <4.0.0'

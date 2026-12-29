@@ -43,4 +43,37 @@ class GitHubService {
     if (bytes.contains(0)) throw const FormatException('That is not a text file.');
     return utf8.decode(bytes);
   }
+
+  Future<Map<String, dynamic>> _call(String method, List<String> path, [Map<String, dynamic>? body, Map<String, String>? query]) async {
+    if (token.isEmpty || !RegExp(r'^[\w.-]+/[\w.-]+$').hasMatch(repo)) {
+      throw const FormatException('Connect a repository with a token first.');
+    }
+    final request = http.Request(method,
+        Uri(scheme: 'https', host: 'api.github.com', pathSegments: ['repos', ...repo.split('/'), ...path], queryParameters: query));
+    request.headers.addAll({'Accept': 'application/vnd.github+json', 'User-Agent': 'TroLAi', 'Authorization': 'Bearer $token'});
+    if (body != null) request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 30)));
+    if (response.statusCode == 404 && method == 'GET') return {};
+    if (response.statusCode >= 300) {
+      throw FormatException('GitHub returned ${response.statusCode}. The token needs Contents and Pull requests write access.');
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+  }
+
+  /// Commits one file on a new branch and opens a pull request. Returns its URL.
+  Future<String> proposeFile(String path, String content, String title) async {
+    final base = (await _call('GET', []))['default_branch'] as String;
+    final ref = await _call('GET', ['git', 'ref', 'heads', ...base.split('/')]);
+    final branch = 'trolai-docs-${DateTime.now().millisecondsSinceEpoch}';
+    await _call('POST', ['git', 'refs'], {'ref': 'refs/heads/$branch', 'sha': ref['object']['sha']});
+    final old = await _call('GET', ['contents', ...path.split('/')], null, {'ref': branch});
+    await _call('PUT', ['contents', ...path.split('/')], {
+      'message': title,
+      'content': base64Encode(utf8.encode(content)),
+      'branch': branch,
+      if (old['sha'] != null) 'sha': old['sha'],
+    });
+    final pull = await _call('POST', ['pulls'], {'title': title, 'head': branch, 'base': base});
+    return pull['html_url'] as String;
+  }
 }

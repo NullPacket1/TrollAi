@@ -115,3 +115,40 @@ class _AppearState extends State<Appear> {
         child: widget.child,
       );
 }
+
+/// Three bouncing dots shown while the reply has not started.
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key});
+
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < 3; i++)
+            Transform.translate(
+              offset: Offset(0, _lift((_controller.value - i * .15) % 1)),
+              child: Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.fromLTRB(0, 10, 5, 4),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, shape: BoxShape.circle),
+              ),
+            ),
+        ]),
+      );
+
+  static double _lift(double t) => t < .5 ? -24 * t * (1 - 2 * t) * 2 : 0;
+}

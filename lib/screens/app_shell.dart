@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/glass.dart';
 import 'chat_screen.dart';
 import 'code_screen.dart';
+import 'connections_screen.dart';
 import 'models_screen.dart';
+import 'nexus_screen.dart';
 import 'providers_screen.dart';
 import 'settings_screen.dart';
+import 'vault_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -15,13 +18,16 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
-  final _pages = const [ChatScreen(), CodeScreen(), ModelsScreen(), ProvidersScreen(), SettingsScreen()];
+  final _pages = const [ChatScreen(), CodeScreen(), NexusScreen(), VaultScreen(), ConnectionsScreen(), ModelsScreen(), ProvidersScreen(), SettingsScreen()];
 
   final _stackKey = GlobalKey();
 
   static const _items = [
     (Icons.chat_bubble_outline_rounded, 'Chat'),
     (Icons.terminal_rounded, 'Code'),
+    (Icons.shield_outlined, 'Nexus'),
+    (Icons.menu_book_outlined, 'Vault'),
+    (Icons.cable_outlined, 'Connections'),
     (Icons.hub_outlined, 'Models'),
     (Icons.key_outlined, 'Providers'),
     (Icons.tune_rounded, 'Settings'),

@@ -5,7 +5,7 @@ class AppTheme {
   static const background = Color(0xFF1E1E1E);
   static const surface = Color(0xFF2A2A2C);
   static const elevated = Color(0xFF3A3A3C);
-  static const accent = Color(0xFF0A84FF);
+  static const accent = Color(0xFFA855F7);
   static const muted = Color(0xFF98989D);
 
   static List<String> get persianFallback => [GoogleFonts.vazirmatn().fontFamily!];
@@ -38,8 +38,8 @@ class AppTheme {
         seedColor: primary,
         brightness: brightness,
         surface: panel,
-        primary: isDark ? primary : const Color(0xFF007AFF),
-        secondary: isDark ? primary : const Color(0xFF007AFF),
+        primary: isDark ? primary : const Color(0xFF8B2FE0),
+        secondary: isDark ? primary : const Color(0xFF8B2FE0),
       ),
       useMaterial3: true,
       fontFamily: 'Roboto',

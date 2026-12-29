@@ -1146,7 +1146,7 @@ class _ChatScreenState extends State<ChatScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
-              BoxShadow(color: const Color(0xFF0A84FF).withValues(alpha: .45), blurRadius: 36, offset: const Offset(-8, 4)),
+              BoxShadow(color: const Color(0xFFA855F7).withValues(alpha: .45), blurRadius: 36, offset: const Offset(-8, 4)),
               BoxShadow(color: const Color(0xFFBF5AF2).withValues(alpha: .40), blurRadius: 36, offset: const Offset(8, 4)),
             ],
           ),
@@ -1193,7 +1193,7 @@ class _ChatScreenState extends State<ChatScreen> {
         margin: const EdgeInsets.only(bottom: 20),
         width: isUser ? null : double.infinity,
         padding: EdgeInsets.symmetric(horizontal: isUser ? 16 : 2, vertical: isUser ? 12 : 4),
-        decoration: BoxDecoration(gradient: isUser ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [const Color(0xFF0A84FF).withValues(alpha: .28), const Color(0xFFBF5AF2).withValues(alpha: .22)]) : null, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(gradient: isUser ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [const Color(0xFFA855F7).withValues(alpha: .28), const Color(0xFFBF5AF2).withValues(alpha: .22)]) : null, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (message.attachments.isNotEmpty) ...[
             Wrap(spacing: 7, runSpacing: 7, children: message.attachments.map((attachment) => _attachmentPreview(attachment, compact: true)).toList()),
@@ -1202,7 +1202,7 @@ class _ChatScreenState extends State<ChatScreen> {
           if (isUser && message.content.isNotEmpty)
             SelectableText(message.content, style: const TextStyle(fontSize: 14, height: 1.5)),
           if (!isUser)
-            MarkdownBody(
+            message.content.isEmpty && _sending ? const TypingDots() : MarkdownBody(
               data: message.content.isEmpty ? '…' : message.content,
               selectable: true,
               builders: {'pre': CodeBlockBuilder()},
@@ -1302,7 +1302,7 @@ class _ChatScreenState extends State<ChatScreen> {
               const Icon(Icons.lock_outline_rounded, size: 13, color: AppTheme.muted),
               const SizedBox(width: 5),
               const Expanded(child: Text('Your API key stays on this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppTheme.muted, fontSize: 10))),
-              SpringTap(child: DecoratedBox(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFF0A84FF), Color(0xFFBF5AF2)])), child: IconButton.filled(onPressed: _sending ? _stop : _send, style: IconButton.styleFrom(backgroundColor: Colors.transparent, foregroundColor: Colors.white), icon: _sending ? const Icon(Icons.stop_rounded, size: 19) : const Icon(Icons.arrow_upward_rounded, size: 19)))),
+              SpringTap(child: DecoratedBox(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFA855F7), Color(0xFFBF5AF2)])), child: IconButton.filled(onPressed: _sending ? _stop : _send, style: IconButton.styleFrom(backgroundColor: Colors.transparent, foregroundColor: Colors.white), icon: _sending ? const Icon(Icons.stop_rounded, size: 19) : const Icon(Icons.arrow_upward_rounded, size: 19)))),
             ])),
           ]),
         )),

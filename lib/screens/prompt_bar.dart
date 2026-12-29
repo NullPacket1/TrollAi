@@ -6,13 +6,13 @@ class PromptBar extends StatelessWidget {
   final TextEditingController controller;
 
   static const _prompts = {
-    '🌐 ترجمه': 'این متن رو روان ترجمه کن (فارسی به انگلیسی یا برعکس):\n',
-    '📝 خلاصه': 'این متن رو کوتاه و دقیق خلاصه کن:\n',
-    '✍️ ویرایش': 'غلط‌ها و روانی این متن رو درست کن، بدون تغییر معنی:\n',
-    '💡 ساده بگو': 'این رو خیلی ساده و با مثال توضیح بده:\n',
-    '📧 ایمیل': 'یه ایمیل مودبانه و کوتاه بنویس درباره‌ی:\n',
-    '🚀 ایده': 'ده تا ایده‌ی خلاقانه بده برای:\n',
-    '⚖️ مقایسه': 'مزایا و معایب این‌ها رو مقایسه کن:\n',
+    '🌐 Translate': 'Translate this text naturally:\n',
+    '📝 Summarize': 'Summarize this briefly and accurately:\n',
+    '✍️ Polish': 'Fix the mistakes and flow without changing the meaning:\n',
+    '💡 Simplify': 'Explain this very simply, with an example:\n',
+    '📧 Email': 'Write a short, polite email about:\n',
+    '🚀 Ideas': 'Give me ten creative ideas for:\n',
+    '⚖️ Compare': 'Compare the pros and cons of:\n',
   };
 
   @override

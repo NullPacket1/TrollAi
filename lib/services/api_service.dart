@@ -158,6 +158,8 @@ class ApiService {
     double temperature = 0.7,
     int maxTokens = 2048,
     bool toolsEnabled = true,
+    // Nexus: send exactly what is passed, with no Vault notes or other additions.
+    bool isolated = false,
     void Function(int? inputTokens, int? outputTokens)? onUsage,
     http.Client? client,
   }) async* {
@@ -168,10 +170,10 @@ class ApiService {
     final isAnthropic = config.kind == ProviderKind.anthropic;
     final endpoint = _uri(config.baseUrl, isAnthropic ? '/messages' : '/chat/completions');
     final headers = _headers(config.kind, apiKey, jsonBody: true, streaming: true);
-    final system = guardian.systemPrompt(systemPrompt);
+    final system = isolated ? systemPrompt : guardian.systemPrompt(systemPrompt, messages.isEmpty ? '' : messages.last.content);
     final apiMessages = <Map<String, dynamic>>[
       if (!isAnthropic && system.trim().isNotEmpty) {'role': 'system', 'content': system},
-      ...guardian.optimize(messages).map((message) => _messageForApi(message, isAnthropic: isAnthropic)),
+      ...(isolated ? messages : guardian.optimize(messages)).map((message) => _messageForApi(message, isAnthropic: isAnthropic)),
     ];
 
     // Tool calls are deliberately limited to local, side-effect-free helpers.
