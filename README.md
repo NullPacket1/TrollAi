@@ -8,14 +8,14 @@ A unified AI workspace for developers, creators and curious minds. Bring your ow
 
 - Multiple AI providers and models, voice, tool calling
 - Code workspace with `/` commands
-- TroLAí Vault: local Markdown notes, search, `[[wikilinks]]`, backlinks, knowledge graph, optional AI retrieval
-- GitHub: read files, import a repository overview, open a pull request from a note
+- Nexus: isolated, source-only workspaces with citations and study tools
+- GitHub: read repository files
 - MCP: connect remote servers, list tools and run them with confirmation
 - Token Guardian: less repeated input, prompt caching, short replies
 
 ## Planned
 
-Multiple vaults, folders, tags, version history, import/export, MCP tools inside chat, local (stdio) MCP servers, issue and commit review.
+PDF viewer, OCR, semantic search, MCP tools inside chat, local (stdio) MCP servers, issue and commit review.
 
 ## Platforms
 

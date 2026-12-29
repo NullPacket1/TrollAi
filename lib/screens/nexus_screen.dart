@@ -196,34 +196,43 @@ class _NexusScreenState extends State<NexusScreen> {
     return Column(children: [
       Row(children: [
         IconButton(onPressed: _busy ? null : () => setState(() => _id = null), icon: const Icon(Icons.arrow_back_rounded)),
-        Expanded(child: Text('${space['name']}', overflow: TextOverflow.ellipsis)),
-        const Chip(label: Text('SOURCE-ONLY MODE', style: TextStyle(fontSize: 10))),
-        IconButton(tooltip: 'Add files', onPressed: () => _addFiles(space), icon: const Icon(Icons.attach_file_rounded)),
-        IconButton(
-          tooltip: 'Paste text',
-          onPressed: () async {
-            final text = await _ask('Paste source text', long: true);
-            if (text == null || text.isEmpty) return;
-            sources['Pasted ${sources.length + 1}'] = text;
-            await _save(space);
-          },
-          icon: const Icon(Icons.content_paste_rounded),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${space['name']}', overflow: TextOverflow.ellipsis),
+            const Text('Source-only mode', style: TextStyle(fontSize: 10, color: Color(0xFFA855F7))),
+          ]),
         ),
-        IconButton(
-          tooltip: 'Delete workspace',
-          onPressed: _busy
-              ? null
-              : () async {
-                  if (await _ask('Type DELETE to remove this workspace') != 'DELETE') return;
-                  await _file(_id!).delete();
-                  setState(() {
-                    _spaces.remove(_id);
-                    _id = null;
-                  });
-                },
-          icon: const Icon(Icons.delete_outline_rounded),
+        PopupMenuButton<String>(
+          onSelected: (value) async {
+            if (value == 'files') await _addFiles(space);
+            if (value == 'paste') {
+              final text = await _ask('Paste source text', long: true);
+              if (text == null || text.isEmpty) return;
+              sources['Pasted ${DateTime.now().millisecondsSinceEpoch}'] = text;
+              await _save(space);
+            }
+            if (value == 'delete') {
+              if (await _ask('Type DELETE to remove this workspace') != 'DELETE') return;
+              await _file(space['id'] as String).delete();
+              if (!mounted) return;
+              setState(() {
+                _spaces.remove(space['id']);
+                _id = null;
+              });
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'files', child: Text('Add files')),
+            const PopupMenuItem(value: 'paste', child: Text('Paste text')),
+            PopupMenuItem(value: 'delete', enabled: !_busy, child: const Text('Delete workspace')),
+          ],
         ),
       ]),
+      if (sources.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton.icon(onPressed: () => _addFiles(space), icon: const Icon(Icons.add), label: const Text('Add your first source')),
+        ),
       Wrap(spacing: 6, children: [
         for (final name in sources.keys.toList())
           InputChip(

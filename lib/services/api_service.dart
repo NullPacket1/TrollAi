@@ -170,7 +170,7 @@ class ApiService {
     final isAnthropic = config.kind == ProviderKind.anthropic;
     final endpoint = _uri(config.baseUrl, isAnthropic ? '/messages' : '/chat/completions');
     final headers = _headers(config.kind, apiKey, jsonBody: true, streaming: true);
-    final system = isolated ? systemPrompt : guardian.systemPrompt(systemPrompt, messages.isEmpty ? '' : messages.last.content);
+    final system = isolated ? systemPrompt : guardian.systemPrompt(systemPrompt);
     final apiMessages = <Map<String, dynamic>>[
       if (!isAnthropic && system.trim().isNotEmpty) {'role': 'system', 'content': system},
       ...(isolated ? messages : guardian.optimize(messages)).map((message) => _messageForApi(message, isAnthropic: isAnthropic)),
